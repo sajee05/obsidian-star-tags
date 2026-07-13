@@ -14,6 +14,6 @@ Built to keep track of important blocks across your notes without any bloated fe
 ## How to Use
 
 1. Click the **Star icon** in the left ribbon to open the Star Tags panel.
-2. Go to **Settings > Star Tags** to add tags you want to track (e.g., `bug`, `fixme`, `note`, etc)
+2. Go to **Settings > Star Tags** to add tags you want to track (e.g., `#bug`, `#fixme`, `#note`, etc)
 3. To stop tracking a tag, just click the `×` on the tag pill in settings.
 4. Click any result in the sidebar panel to jump straight to that line in your note. 
