@@ -1,0 +1,10 @@
+{
+	"id": "star-tags",
+	"name": "Star Tags",
+	"version": "1.0.0",
+	"minAppVersion": "1.0.0",
+	"description": "Scans your entire vault for customizable tags (like #todo) and lists them with context in an interactive sidebar panel. Features visual checkboxes specifically for #todo tags.",
+	"author": "Sxjeel",
+	"authorUrl": "https://github.com/sajee05",
+	"isDesktopOnly": false
+}
