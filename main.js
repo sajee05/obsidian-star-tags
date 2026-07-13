@@ -3,14 +3,14 @@ const { Plugin, ItemView, PluginSettingTab, Setting, AbstractInputSuggest } = re
 const VIEW_TYPE = "star-tags-view";
 
 const DEFAULT_SETTINGS = {
-	trackedTags: ["todo"]
+	trackedTags: ["todo", "fixme", "bug", "note", "warn"]
 };
 
 class StarView extends ItemView {
 	constructor(leaf, plugin) {
 		super(leaf);
 		this.plugin = plugin;
-		this.results = new Map(); // Stores file.path -> { file, hits }
+		this.results = new Map();
 		this.debounceTimer = null;
 	}
 
@@ -22,14 +22,10 @@ class StarView extends ItemView {
 		this.containerEl.children[1].empty();
 		this.rootEl = this.containerEl.children[1].createDiv({ cls: "star-tags-container" });
 		
-		this.rootEl.style.padding = "10px";
 		this.rootEl.style.overflowY = "auto";
 		this.rootEl.style.height = "100%";
 
-		const loadingEl = this.rootEl.createDiv({ text: "Scanning vault...", cls: "star-tags-empty" });
-		loadingEl.style.color = "var(--text-muted)";
-		loadingEl.style.textAlign = "center";
-		loadingEl.style.marginTop = "20px";
+		this.rootEl.createDiv({ text: "Scanning vault...", cls: "star-tags-empty" });
 
 		await this.scanVault();
 	}
@@ -84,7 +80,6 @@ class StarView extends ItemView {
 			const line = lines[lineNum];
 			if (line === undefined) continue;
 
-			// Extract text following the tag for context
 			const context = line
 				.substring(t.position.end.col)
 				.replace(/^[\s:—–-]+/, "")
@@ -105,63 +100,41 @@ class StarView extends ItemView {
 		this.rootEl.empty();
 
 		if (this.results.size === 0) {
-			const emptyState = this.rootEl.createDiv({ cls: "star-tags-empty", text: "No tracked tags found in vault." });
-			emptyState.style.color = "var(--text-muted)";
-			emptyState.style.textAlign = "center";
-			emptyState.style.marginTop = "20px";
+			this.rootEl.createDiv({ cls: "star-tags-empty", text: "No tracked tags found in vault." });
 			return;
 		}
 
-		// Sort files alphabetically by path
 		const paths = Array.from(this.results.keys()).sort();
 
 		for (const path of paths) {
 			const { file, hits } = this.results.get(path);
 
 			const fileHeader = this.rootEl.createDiv({ cls: "star-tags-filename", text: file.name });
-			fileHeader.style.fontWeight = "bold";
-			fileHeader.style.marginTop = "14px";
-			fileHeader.style.marginBottom = "6px";
-			fileHeader.style.color = "var(--text-normal)";
-			fileHeader.style.cursor = "pointer";
 			fileHeader.addEventListener("click", () => this.jumpToLine(file, 0));
 
 			for (const hit of hits) {
 				const row = this.rootEl.createDiv({ cls: "star-tags-row" });
-				row.style.display = "flex";
-				row.style.gap = "8px";
-				row.style.alignItems = "flex-start";
-				row.style.cursor = "pointer";
-				row.style.marginBottom = "6px";
-				row.style.paddingLeft = "10px";
-				row.style.fontSize = "0.9em";
-				row.style.lineHeight = "1.4";
 
-				// Add visual-only Checkbox for '#todo' in the sidebar
+				// Checkbox for TODO
 				if (hit.tag.toLowerCase() === "todo") {
 					const cb = row.createEl("input", { type: "checkbox" });
-					cb.style.marginTop = "2px";
+					cb.style.margin = "0 4px 0 0";
 					cb.style.cursor = "pointer";
-					cb.style.flexShrink = "0";
-
-					// Prevent the click from triggering the file jump
 					cb.addEventListener("click", (e) => e.stopPropagation());
 				}
 
-				const tagSpan = row.createSpan({ text: hit.tag.toUpperCase() });
-				tagSpan.style.color = "var(--text-accent)";
-				tagSpan.style.fontWeight = "600";
-				tagSpan.style.flexShrink = "0";
+				// Tag Label (Uses classes from styles.css for colors)
+				row.createSpan({ 
+					cls: `star-tags-label star-tags-label-${hit.tag.toLowerCase()}`, 
+					text: hit.tag 
+				});
 
-				const lineSpan = row.createSpan({ text: ":" + (hit.line + 1) });
-				lineSpan.style.color = "var(--text-muted)";
-				lineSpan.style.flexShrink = "0";
+				// Line number
+				row.createSpan({ cls: "star-tags-line", text: ":" + (hit.line + 1) });
+				
+				// Context
+				row.createSpan({ cls: "star-tags-context", text: hit.context });
 
-				const contextSpan = row.createSpan({ text: hit.context });
-				contextSpan.style.color = "var(--text-normal)";
-				contextSpan.style.wordBreak = "break-word";
-
-				// Trigger native line jump and flash animation
 				row.addEventListener("click", () => this.jumpToLine(file, hit.line));
 			}
 		}
@@ -169,15 +142,12 @@ class StarView extends ItemView {
 
 	async jumpToLine(file, line) {
 		let leaf = this.app.workspace.getMostRecentLeaf();
-		
-		// Determine best leaf to open into
 		if (leaf && leaf.getViewState().type === VIEW_TYPE) {
 			const mdLeaves = this.app.workspace.getLeavesOfType("markdown");
 			leaf = mdLeaves.length > 0 ? mdLeaves[0] : this.app.workspace.getLeaf(true);
 		}
 		if (!leaf) leaf = this.app.workspace.getLeaf(true);
 		
-		// Use Obsidian native transient state to flash/highlight block matching line
 		await leaf.openFile(file, { eState: { line } });
 	}
 }
